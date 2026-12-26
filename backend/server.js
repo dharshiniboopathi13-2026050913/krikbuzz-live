@@ -8,6 +8,9 @@ const { Server } = require("socket.io");
 require("dotenv").config();
 
 const matchRoutes = require("./routes/matchRoutes");
+const authRoutes = require("./routes/authRoutes");
+const predictionRoutes = require("./routes/predictionRoutes");
+const chatRoutes = require("./routes/chatRoutes");
 
 const app = express();
 const server = http.createServer(app);
@@ -29,6 +32,9 @@ app.set("io", io);
 
 // Match API
 app.use("/api/matches", matchRoutes);
+app.use("/api/auth", authRoutes);
+app.use("/api/predictions", predictionRoutes);
+app.use("/api/chat", chatRoutes);
 
 // Health API
 app.get("/api/health", (req, res) => {

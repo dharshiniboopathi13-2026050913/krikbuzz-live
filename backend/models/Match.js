@@ -1,5 +1,41 @@
-
 const mongoose = require("mongoose");
+
+const ballSchema = new mongoose.Schema({
+    sequence: {
+        type: Number,
+        required: true
+    },
+    innings: {
+        type: Number,
+        enum: [1, 2],
+        required: true
+    },
+    over: {
+        type: String,
+        required: true
+    },
+    runs: {
+        type: Number,
+        min: 0,
+        required: true
+    },
+    wicket: {
+        type: Boolean,
+        default: false
+    },
+    legalBall: {
+        type: Boolean,
+        default: true
+    },
+    commentary: {
+        type: String,
+        default: ""
+    },
+    timestamp: {
+        type: Date,
+        default: Date.now
+    }
+}, { _id: false });
 
 const matchSchema = new mongoose.Schema({
 
@@ -44,6 +80,16 @@ const matchSchema = new mongoose.Schema({
 
     matchDate: {
         type: Date
+    },
+
+    lastSequence: {
+        type: Number,
+        default: 0
+    },
+
+    balls: {
+        type: [ballSchema],
+        default: []
     }
 
 }, { timestamps: true });
