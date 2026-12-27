@@ -1,4 +1,4 @@
-
+﻿
 const Prediction = require("../models/Prediction");
 
 // Calculate prediction points
@@ -17,6 +17,7 @@ function calculatePoints(predictedRuns, actualRuns) {
 // Lock and score predictions
 async function processPredictions(match, event) {
     const innings = event.innings;
+    const cycle = match.cycle || 1;                  
 
     const [completedOvers, balls] =
         event.over.split(".").map(Number);
@@ -30,7 +31,8 @@ async function processPredictions(match, event) {
     await Prediction.updateMany(
         {
             match: match._id,
-            innings,
+cycle,
+innings,
             targetOver: { $lte: currentOver },
             status: "Pending"
         },
@@ -48,7 +50,10 @@ async function processPredictions(match, event) {
     }
 
     const overEvents = match.balls.filter(ball => {
-        if (ball.innings !== innings) return false;
+        if (
+    ball.innings !== innings ||
+    (ball.cycle || 1) !== cycle
+) return false;
 
         const [over, delivery] =
             ball.over.split(".").map(Number);
@@ -84,7 +89,9 @@ async function processPredictions(match, event) {
             {
                 $set: {
                     actualRuns,
-                    points: calculatePoints(
+                    points: prediction.bucket
+                        ? (prediction.bucket === (actualRuns <= 5 ? "0-5" : actualRuns <= 10 ? "6-10" : "11+") ? 10 : 0)
+                        : calculatePoints(
                         prediction.predictedRuns,
                         actualRuns
                     ),
@@ -100,3 +107,4 @@ module.exports = {
     calculatePoints,
     processPredictions
 };
+

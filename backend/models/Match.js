@@ -5,6 +5,10 @@ const ballSchema = new mongoose.Schema({
         type: Number,
         required: true
     },
+    cycle: {
+        type: Number,
+        default: 1
+    },
     innings: {
         type: Number,
         enum: [1, 2],
@@ -86,6 +90,10 @@ const matchSchema = new mongoose.Schema({
         type: Number,
         default: 0
     },
+    cycle: {
+    type: Number,
+    default: 1
+},
 
     balls: {
         type: [ballSchema],

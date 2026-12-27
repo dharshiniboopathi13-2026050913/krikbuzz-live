@@ -1,4 +1,4 @@
-
+﻿
 const mongoose = require("mongoose");
 
 const predictionSchema = new mongoose.Schema(
@@ -33,6 +33,12 @@ const predictionSchema = new mongoose.Schema(
             required: true,
             min: 0,
             validate: Number.isInteger
+        },
+
+        bucket: {
+            type: String,
+            enum: ["0-5", "6-10", "11+"],
+            default: null
         },
 
         actualRuns: {
@@ -72,6 +78,7 @@ predictionSchema.index(
     {
         user: 1,
         match: 1,
+        cycle: 1,
         innings: 1,
         targetOver: 1
     },
@@ -91,3 +98,4 @@ module.exports = mongoose.model(
     "Prediction",
     predictionSchema
 );
+

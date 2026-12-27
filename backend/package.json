@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test tests/commentary.test.js tests/moderation.test.js tests/api.test.js",
     "dev": "nodemon server.js"
   },
   "keywords": [],
@@ -19,7 +19,8 @@
     "express": "^5.3.0",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.6",
-    "socket.io": "^4.8.4"
+    "socket.io": "^4.8.4",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "nodemon": "^3.1.14",

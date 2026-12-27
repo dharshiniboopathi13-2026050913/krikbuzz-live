@@ -231,7 +231,7 @@ be extended using:
 - Match data is administrator-controlled demo data.
 - Commentary and match answers are rule-based.
 - The score model uses simplified T20 rules.
-- Production load testing is required after deployment.
+- Production load testing was completed for two ball events with 50 concurrent clients.
 
 ## Developer
 
@@ -242,3 +242,103 @@ Dharshini B
 AccioJob India AI Open – Round 2
 
 Full Stack Developer Challenge
+## Live Deployment
+
+- Frontend: https://krikbuzz-live-6imk.onrender.com
+- Backend: https://krikbuzz-live-backend-hnnf.onrender.com
+
+## Production Performance Testing
+
+| Test | Result |
+|---|---|
+| Concurrent clients | 50 |
+| Ball sequence 5 | 50/50 received |
+| Maximum latency | 158 ms |
+| Ball sequence 6 | 50/50 received |
+| Maximum latency | 217 ms |
+| Required latency | Within 1000 ms |
+| Reconnection recovery | Passed |
+
+Both tested production ball events reached all
+50 connected clients within one second.
+
+## Feature Status
+
+| Feature | Status |
+|---|---|
+| Authentication and authorization | Implemented |
+| Live scorecard | Implemented |
+| Ball-by-ball updates | Implemented |
+| Socket.IO communication | Implemented |
+| Reconnection and replay | Implemented |
+| Predictions and leaderboard | Implemented |
+| Fan chat and rate limiting | Implemented |
+| AI toxicity moderation | Implemented |
+| Grounded commentary | Rule-based |
+| Match assistant | Rule-based |
+| Production deployment | Completed |
+| External cricket data integration | Not implemented |
+
+## AI Usage Log
+
+- ChatGPT assisted with project planning, code
+  generation, debugging, testing and documentation.
+- Hugging Face Xenova/toxic-bert is used for
+  AI-powered chat moderation.
+- Commentary and match answers use deterministic
+  rules based on available match data.
+
+## Architecture Documentation
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for system
+design, data models, deployment and scaling trade-offs.
+
+## Environment Configuration
+
+Use backend/.env.example as the configuration
+template. Supply your own environment secrets.
+
+Never commit actual environment credentials.
+
+## Demo Test Account
+
+Evaluators can use the following public demo account:
+
+- Email: demo@krikbuzz.example
+- Password: KrikbuzzDemo2026!
+- Role: Fan
+
+The account provides access to predictions and
+fan chat without administrator privileges.
+
+New users can also register their own fan account.
+## Final Implementation Update
+
+- Automatic demo match available through /api/matches/demo.
+- Simulated ball generation approximately every three seconds.
+- Native WebSocket support at /ws with match subscriptions and sequence-based replay.
+- REST ball replay using the since parameter.
+- Cycle-aware prediction storage and scoring logic.
+- Admin-protected simulation endpoint.
+- Database-grounded Ask Match API.
+
+## Verification
+
+- Existing automated tests: 21 passed, 0 failed.
+- Frontend production build successful.
+- Automatic scoreboard updates verified locally.
+- Native WebSocket delivery and REST replay verified locally.
+
+## Known Limitations
+
+- Commentary and Ask Match use rule-based logic.
+- Chat moderation uses a pretrained toxicity classification model.
+- Full generative LLM integration is not implemented.
+- Prediction scoring across complete match cycles requires further testing.
+- Embedded ball history requires a scalable storage strategy for long-running operation.
+
+## AI Assistance
+
+ChatGPT assisted with implementation guidance, debugging,
+testing commands and documentation.
+

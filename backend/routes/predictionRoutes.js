@@ -1,4 +1,4 @@
-
+﻿
 const express = require("express");
 const mongoose = require("mongoose");
 
@@ -10,15 +10,45 @@ const {
 } = require("../middleware/authMiddleware");
 
 const router = express.Router();
+router.param("matchId", async (req, res, next, id) => {
+    try {
+        if (id === "demo") {
+            const match = await Match.findOne({
+                venue: "Krikbuzz Automatic Demo"
+            });
+
+            if (!match) {
+                return res.status(404).json({
+                    message: "Demo match not found"
+                });
+            }
+
+            req.params.matchId = match._id.toString();
+        }
+
+        next();
+    } catch (error) {
+        next(error);
+    }
+});
 
 // Submit prediction
-router.post("/", authenticate, async (req, res) => {
+router.post(["/", "/:matchId/predictions"], authenticate, async (req, res) => {
     try {
-        const {
-            matchId,
-            innings,
-            predictedRuns
-        } = req.body;
+        const matchId = req.params.matchId || req.body.matchId;
+        const { innings, bucket, over } = req.body;
+
+        const buckets = { "0-5": 3, "6-10": 8, "11+": 11 };
+        const predictedRuns = bucket == null
+            ? req.body.predictedRuns
+            : buckets[bucket];
+
+        if (req.params.matchId &&
+            (!Object.hasOwn(buckets, bucket) || !Number.isInteger(over))) {
+            return res.status(400).json({
+                message: "Invalid bucket or over"
+            });
+        }
 
         if (
             !mongoose.isValidObjectId(matchId) ||
@@ -67,14 +97,22 @@ router.post("/", authenticate, async (req, res) => {
             });
         }
 
+        if (over != null && over !== targetOver) {
+            return res.status(400).json({
+                message: "Prediction over is not available"
+            });
+        }
+
         await Prediction.init();
 
         const prediction = await Prediction.create({
             user: req.user._id,
             match: match._id,
-            innings,
+cycle: match.cycle || 1,
+innings,
             targetOver,
             predictedRuns,
+            bucket: bucket ?? null,
             status: "Pending"
         });
 
@@ -113,7 +151,7 @@ router.get("/my", authenticate, async (req, res) => {
 });
 
 // Get match leaderboard
-router.get("/leaderboard/:matchId", async (req, res) => {
+router.get(["/leaderboard/:matchId", "/:matchId/leaderboard"], async (req, res) => {
     try {
         if (!mongoose.isValidObjectId(req.params.matchId)) {
             return res.status(400).json({
@@ -204,3 +242,5 @@ router.get("/leaderboard/:matchId", async (req, res) => {
 });
 
 module.exports = router;
+
+

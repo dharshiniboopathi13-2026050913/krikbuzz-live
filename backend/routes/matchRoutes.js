@@ -1,9 +1,30 @@
-
+﻿
 const express = require("express");
 const { authenticate, adminOnly } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 const Match = require("../models/Match");
+router.param("id", async (req, res, next, id) => {
+    try {
+        if (id === "demo") {
+            const match = await Match.findOne({
+                venue: "Krikbuzz Automatic Demo"
+            });
+
+            if (!match) {
+                return res.status(404).json({
+                    message: "Demo match not found"
+                });
+            }
+
+            req.params.id = match._id.toString();
+        }
+
+        next();
+    } catch (error) {
+        next(error);
+    }
+});
 const { generateCommentary } = require("../services/commentaryService");
 const {
     processPredictions
@@ -102,7 +123,7 @@ router.put("/:id", authenticate, adminOnly, async (req, res) => {
 // GET - Replay missed ball events
 router.get("/:id/balls", async (req, res) => {
     try {
-        const after = Number(req.query.after || 0);
+        const after = Number(req.query.since ?? req.query.after ?? 0);
 
         if (!Number.isSafeInteger(after) || after < 0) {
             return res.status(400).json({
@@ -120,7 +141,8 @@ router.get("/:id/balls", async (req, res) => {
 
         const balls = match.balls
             .filter(ball => ball.sequence > after)
-            .sort((a, b) => a.sequence - b.sequence);
+            .sort((a, b) => a.sequence - b.sequence)
+            .map(ball => ({ ...ball.toObject(), seq: ball.sequence }));
 
         res.json({
             matchId: match._id,
@@ -136,7 +158,7 @@ router.get("/:id/balls", async (req, res) => {
 });
 
 // POST - Add ball event (Admin only)
-router.post("/:id/balls", authenticate, adminOnly, async (req, res) => {
+async function addBall(req, res) {
     try {
         const {
             innings,
@@ -278,6 +300,21 @@ try {
     );
 }
         // Broadcast live ball update
+        const broadcastEvent = req.app.get("broadcastEvent");
+
+if (broadcastEvent) {
+    broadcastEvent({
+        type: "ball",
+        matchId: updatedMatch.venue === "Krikbuzz Automatic Demo"
+            ? "demo"
+            : updatedMatch._id.toString(),
+        seq: event.sequence,
+        ball: {
+            ...event,
+            seq: event.sequence
+        }
+    });
+}
         const io = req.app.get("io");
 
         if (io) {
@@ -299,6 +336,104 @@ try {
             message: "Unable to add ball event"
         });
     }
-});
+}
 
+router.post("/:id/balls", authenticate, adminOnly, addBall);
+router.post("/:id/ask", async (req, res) => {
+    try {
+        const { question } = req.body;
+
+        if (typeof question !== "string" ||
+            !question.trim() ||
+            question.length > 500) {
+            return res.status(400).json({
+                message: "Invalid question"
+            });
+        }
+
+        const match = await Match.findById(req.params.id);
+
+        if (!match) {
+            return res.status(404).json({
+                message: "Match not found"
+            });
+        }
+
+        const q = question.toLowerCase();
+        let answer;
+
+        if (q.includes("last ball")) {
+            const ball = match.balls[match.balls.length - 1];
+
+            answer = ball
+                ? ball.commentary
+                : "No balls have been played yet.";
+
+        } else if (q.includes("target")) {
+            answer = Number(match.overs1) >= 20 ||
+                Number(match.score1.split("/")[1]) >= 10
+                ? `Target: ${Number(match.score1.split("/")[0]) + 1} runs.`
+                : "The first innings is still in progress.";
+
+        } else if (q.includes("score") ||
+                   q.includes("over") ||
+                   q.includes("wicket")) {
+
+            answer = `${match.team1}: ${match.score1} in ${match.overs1} overs. ${match.team2}: ${match.score2} in ${match.overs2} overs.`;
+
+        } else {
+            answer = "I can answer questions about the current score, overs, wickets, target and last ball.";
+        }
+
+        res.json({ answer });
+
+    } catch (error) {
+        res.status(500).json({
+            message: "Unable to answer question"
+        });
+    }
+});
+router.post(
+    "/:id/simulate",
+    authenticate,
+    adminOnly,
+    async (req, res) => {
+        try {
+            const match = await Match.findById(req.params.id);
+
+            if (!match || match.status !== "Live") {
+                return res.status(400).json({
+                    message: "No live match available"
+                });
+            }
+
+            const firstDone =
+                Number(match.overs1) >= 20 ||
+                Number(match.score1.split("/")[1]) >= 10;
+
+            const innings = firstDone ? 2 : 1;
+            const options = [0, 1, 2, 3, 4, 6];
+            const wicket = Math.random() < 0.05;
+
+            req.body = {
+                innings,
+                runs: wicket ? 0 : options[
+                    Math.floor(Math.random() * options.length)
+                ],
+                wicket,
+                legalBall: true
+            };
+
+            return await addBall(req, res);
+
+        } catch (error) {
+            return res.status(500).json({
+                message: "Simulation failed"
+            });
+        }
+    }
+);
 module.exports = router;
+module.exports.addBall = addBall;
+
+

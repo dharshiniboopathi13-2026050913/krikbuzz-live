@@ -1,4 +1,4 @@
-const express = require("express");
+﻿const express = require("express");
 const mongoose = require("mongoose");
 
 const ChatMessage = require("../models/ChatMessage");
@@ -13,6 +13,27 @@ const {
 } = require("../services/moderationService");
 
 const router = express.Router();
+router.param("matchId", async (req, res, next, id) => {
+    try {
+        if (id === "demo") {
+            const match = await Match.findOne({
+                venue: "Krikbuzz Automatic Demo"
+            });
+
+            if (!match) {
+                return res.status(404).json({
+                    message: "Demo match not found"
+                });
+            }
+
+            req.params.matchId = match._id.toString();
+        }
+
+        next();
+    } catch (error) {
+        next(error);
+    }
+});
 
 // Rate limiting: 5 messages per 10 seconds
 const rateLimits = new Map();
@@ -84,13 +105,13 @@ router.get("/:matchId", async (req, res) => {
 });
 
 // Send a chat message
-router.post(
-    "/",
+router.post(["/", "/:matchId/chat"],
     authenticate,
     chatRateLimit,
     async (req, res) => {
         try {
-            const { matchId, message } = req.body;
+            const matchId = req.params.matchId || req.body.matchId;
+            const message = req.body.text ?? req.body.message;
 
             if (!mongoose.isValidObjectId(matchId)) {
                 return res.status(400).json({
@@ -144,3 +165,4 @@ router.post(
 );
 
 module.exports = router;
+
